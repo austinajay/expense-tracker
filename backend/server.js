@@ -14,15 +14,24 @@ import errorHandler from "./middlewares/errorHandler.js";
 
 // Config
 dotenv.config();
-connectDB();
 
 const app = express();
 app.use(express.json());
-app.use(cors())
+app.use(cors());
 
 // Testing API
 app.get("/", (req, res) => {
   res.send("expense-tracker-backend API is running...");
+});
+
+// Ensure MongoDB connection before handling API routes
+app.use("/api", async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (err) {
+    next(err);
+  }
 });
 
 // Route mounting
@@ -34,7 +43,11 @@ app.use("/api/audit-logs", auditRoutes);
 app.use(notFound);
 app.use(errorHandler);
 
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () =>
-  console.log(`Server is running on http://localhost:${PORT}`)
-);
+if (!process.env.VERCEL) {
+  const PORT = process.env.PORT || 5000;
+  app.listen(PORT, () =>
+    console.log(`Server is running on http://localhost:${PORT}`)
+  );
+}
+
+export default app;
